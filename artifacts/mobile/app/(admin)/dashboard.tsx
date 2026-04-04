@@ -22,9 +22,6 @@ export default function AdminDashboard() {
 
   const pendingCount = allWithdrawals.filter((w) => w.status === "pending").length;
   const paidCount = allWithdrawals.filter((w) => w.status === "paid").length;
-  const totalRevenue = allWithdrawals
-    .filter((w) => w.status === "paid")
-    .reduce((s, w) => s + w.amountUsd, 0);
 
   async function handleLogout() {
     await logout();
@@ -41,6 +38,8 @@ export default function AdminDashboard() {
   const navItems = [
     { icon: "users" as const, label: "User Management", route: "/(admin)/users" as const, desc: "View and manage all users" },
     { icon: "send" as const, label: "Withdrawals", route: "/(admin)/withdrawals" as const, desc: "Approve/reject withdrawal requests" },
+    { icon: "play-circle" as const, label: "Ad Network Config", route: "/(admin)/ads-config" as const, desc: "Configure AdMob, Unity Ads and test mode" },
+    { icon: "database" as const, label: "Firebase Config", route: "/(admin)/firebase-config" as const, desc: "Set up Phone OTP and push notifications" },
   ];
 
   return (
@@ -95,26 +94,6 @@ export default function AdminDashboard() {
         </TouchableOpacity>
       ))}
 
-      <View style={[styles.configCard, { backgroundColor: colors.secondary }]}>
-        <View style={styles.configHeader}>
-          <Feather name="settings" size={18} color={colors.primary} />
-          <Text style={[styles.configTitle, { color: colors.primary }]}>Ad Network Config</Text>
-        </View>
-        {[
-          { label: "AdMob App ID", value: "ca-app-pub-XXXXXXXXXXXXXX~XXXXXXXXXX" },
-          { label: "AdMob Rewarded Ad Unit", value: "ca-app-pub-XXXXXXXXXXXXXX/XXXXXXXXXX" },
-          { label: "Unity Game ID", value: "XXXXXXXXXX" },
-          { label: "Unity Placement ID", value: "rewardedVideo" },
-        ].map(({ label, value }) => (
-          <View key={label} style={styles.configRow}>
-            <Text style={[styles.configLabel, { color: colors.mutedForeground }]}>{label}</Text>
-            <Text style={[styles.configValue, { color: colors.foreground }]} numberOfLines={1}>{value}</Text>
-          </View>
-        ))}
-        <View style={[styles.testModeBadge, { backgroundColor: "#10B981" }]}>
-          <Text style={styles.testModeText}>Test Mode: ON</Text>
-        </View>
-      </View>
     </ScrollView>
   );
 }
@@ -151,12 +130,4 @@ const styles = StyleSheet.create({
   navContent: { flex: 1 },
   navTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   navDesc: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  configCard: { borderRadius: 16, padding: 16, gap: 10 },
-  configHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
-  configTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  configRow: { gap: 2 },
-  configLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
-  configValue: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  testModeBadge: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 4 },
-  testModeText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
 });
