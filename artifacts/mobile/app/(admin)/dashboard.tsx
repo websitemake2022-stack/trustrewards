@@ -39,7 +39,6 @@ export default function AdminDashboard() {
     { icon: "users" as const, label: "User Management", route: "/(admin)/users" as const, desc: "View and manage all users" },
     { icon: "send" as const, label: "Withdrawals", route: "/(admin)/withdrawals" as const, desc: "Approve/reject withdrawal requests" },
     { icon: "play-circle" as const, label: "Ad Network Config", route: "/(admin)/ads-config" as const, desc: "Configure AdMob, Unity Ads and test mode" },
-    { icon: "database" as const, label: "Firebase Config", route: "/(admin)/firebase-config" as const, desc: "Set up Phone OTP and push notifications" },
   ];
 
   return (

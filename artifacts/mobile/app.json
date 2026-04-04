@@ -1,11 +1,11 @@
 {
   "expo": {
     "name": "TrustRewards",
-    "slug": "mobile",
+    "slug": "trustrewards",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "trustrewards",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -14,13 +14,20 @@
       "backgroundColor": "#1565C0"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.trustrewards.app"
     },
     "android": {
+      "package": "com.trustrewards.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#1565C0"
-      }
+      },
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.VIBRATE"
+      ]
     },
     "web": {
       "favicon": "./assets/images/icon.png"
@@ -38,6 +45,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "YOUR_EAS_PROJECT_ID"
+      }
     }
   }
 }

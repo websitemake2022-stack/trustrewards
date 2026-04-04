@@ -7,7 +7,6 @@ export default function AdminLayout() {
       <Stack.Screen name="users" />
       <Stack.Screen name="withdrawals" />
       <Stack.Screen name="ads-config" />
-      <Stack.Screen name="firebase-config" />
     </Stack>
   );
 }
