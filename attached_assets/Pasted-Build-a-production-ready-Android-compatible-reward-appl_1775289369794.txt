@@ -1,0 +1,441 @@
+Build a production-ready Android-compatible reward application called TrustRewards designed for transparency, trust, and high scalability.
+
+The application allows users to watch rewarded ads and earn reward points which can later be redeemed through UPI withdrawals.
+
+The system must support 100,000+ users and be designed to increase user trust and engagement.
+
+---
+
+TECH STACK
+
+Frontend
+React (mobile responsive)
+
+Backend
+Node.js + Express
+
+Database
+MongoDB
+
+Authentication
+Firebase Phone OTP Authentication
+
+Ads Networks
+Google AdMob Rewarded Ads
+Unity Ads Rewarded Ads
+
+Notifications
+Firebase Cloud Messaging
+
+---
+
+APPLICATION UI DESIGN
+
+Create a clean mobile-first UI.
+
+Use a blue + white color theme to represent trust.
+
+Generate the following screens:
+
+Login screen
+OTP verification screen
+First-time registration screen
+User dashboard
+Profile page
+Withdrawal page
+Referral page
+Payment proof page
+Admin dashboard
+Admin user management page
+Admin withdrawal management page
+Admin ads configuration page
+
+---
+
+LOGIN SYSTEM
+
+Two login flows.
+
+---
+
+ADMIN LOGIN
+
+Admin phone number:
+
+9010693756
+
+If this number is entered:
+
+Admin must login directly without OTP verification.
+
+Redirect to:
+
+Admin Dashboard.
+
+---
+
+USER LOGIN
+
+All other users must login using:
+
+Mobile number
+OTP verification
+
+Use Firebase Phone Authentication.
+
+Login flow:
+
+User enters phone number
+OTP sent
+User enters OTP
+Firebase verifies OTP
+User logged in
+
+---
+
+FIRST TIME USER REGISTRATION
+
+When a user logs in for the first time show onboarding form.
+
+Fields required:
+
+Name
+UPI ID
+
+User must submit this information before accessing dashboard.
+
+---
+
+USER DATABASE STRUCTURE
+
+Users Collection
+
+{
+user_id,
+phone_number,
+name,
+upi_id,
+points,
+target_amount,
+role,
+ads_today,
+ads_total,
+referral_code,
+referred_by,
+device_id,
+ip_address,
+created_at
+}
+
+---
+
+POINT SYSTEM
+
+1 ad watched = 1 point
+
+1 point value = $0.003
+
+Examples:
+
+100 points = $0.30
+500 points = $1.50
+1667 points ≈ $5
+
+Minimum withdrawal:
+
+$5
+
+Estimated earnings must be calculated dynamically from points.
+
+---
+
+AD WATCH SYSTEM
+
+Two buttons:
+
+Watch Ad (AdMob)
+Watch Ad (Unity Ads)
+
+Limits:
+
+10 ads every 8 hours per network
+
+Daily limits:
+
+AdMob = 30
+Unity = 30
+
+Total ads per day = 60
+
+Cooldown:
+
+30 seconds between ads
+
+Each completed ad rewards 1 point.
+
+Ad completion must be verified before giving reward.
+
+---
+
+USER DASHBOARD
+
+Display:
+
+Points balance
+Estimated earnings
+Ads watched today
+Remaining ads today
+Withdrawal progress
+User target goal
+Estimated time to reach goal
+
+Example UI:
+
+Points Balance
+450
+
+Estimated Earnings
+$1.35
+
+Withdrawal Progress
+$1.35 / $5
+
+Ads Today
+12 / 60
+
+---
+
+TARGET SYSTEM
+
+Users can set earning targets up to:
+
+$50
+
+Example:
+
+Target $20
+Current $3.20
+Estimated 14 days
+
+---
+
+TRUST FEATURES
+
+To increase user trust include:
+
+Recent withdrawal feed
+Live withdrawal counter
+Payment proof section
+Platform statistics
+
+Example display:
+
+185 withdrawals completed today
+$9200 rewards paid this month
+
+Recent payouts:
+
+Rahul — $5 ✔
+Priya — $7 ✔
+Amit — $6 ✔
+
+---
+
+REFERRAL SYSTEM
+
+Each user receives referral code.
+
+Rewards:
+
+Referrer gets 20 points
+New user gets 10 points
+
+Referral activates after new user watches 10 ads.
+
+---
+
+WITHDRAWAL SYSTEM
+
+Users can request withdrawals.
+
+Minimum withdrawal:
+
+$5
+
+Withdrawal statuses:
+
+pending
+approved
+paid
+rejected
+
+Withdrawal history must be visible to users.
+
+---
+
+ADMIN PANEL
+
+Admin dashboard accessible only for admin phone number.
+
+Admin features:
+
+User management
+Withdrawal management
+Ads configuration
+Firebase configuration
+Fraud monitoring
+Revenue statistics
+
+Admin actions:
+
+Block users
+Adjust user points
+Approve withdrawals
+View ad logs
+
+---
+
+ADS CONFIGURATION PANEL
+
+Admin can configure:
+
+AdMob App ID
+AdMob Rewarded Ad Unit ID
+Unity Game ID
+Unity Rewarded Placement ID
+
+Admin can enable:
+
+Test mode ON/OFF
+
+---
+
+ANTI FRAUD SYSTEM
+
+Implement protections:
+
+Device ID tracking
+IP monitoring
+Duplicate account detection
+Ad completion verification
+Daily ad limits
+
+Rules:
+
+If same device creates multiple accounts → flag user
+
+If ad completion < 90% → deny reward
+
+If ad limit exceeded → block reward
+
+---
+
+DATABASE STRUCTURE
+
+AdLogs
+
+{
+log_id,
+user_id,
+network,
+points_rewarded,
+timestamp
+}
+
+Withdrawals
+
+{
+request_id,
+user_id,
+points,
+amount_usd,
+status,
+requested_at,
+approved_at,
+paid_at
+}
+
+AdPayments
+
+{
+payment_id,
+network,
+month,
+amount_received,
+payment_date
+}
+
+---
+
+REACT FRONTEND REQUIREMENTS
+
+Generate full React pages for:
+
+Login page
+OTP verification
+First-time registration
+User dashboard
+Profile page
+Withdrawal page
+Referral page
+Admin panel
+
+Use React hooks and modern component structure.
+
+---
+
+NODE BACKEND APIs
+
+Create APIs:
+
+POST /login
+POST /verifyOtp
+POST /registerUser
+POST /watchAd
+POST /rewardUser
+POST /requestWithdrawal
+GET /userDashboard
+GET /recentWithdrawals
+
+---
+
+SCALABILITY
+
+System must support:
+
+100,000 users
+1 million ad logs
+high traffic spikes
+
+Use MongoDB indexing and optimized queries.
+
+---
+
+PLAY STORE COMPLIANCE
+
+Do NOT show phrase:
+
+Earn money by watching ads
+
+Use wording:
+
+Earn reward points
+Redeem rewards
+Daily reward tasks
+
+---
+
+FINAL OUTPUT
+
+Generate:
+
+Complete React frontend
+Complete Node.js backend
+MongoDB schema
+Firebase OTP implementation
+Admin panel
+AdMob integration
+Unity Ads integration
+Withdrawal system
+Fraud protection
+Android-ready build for Play Store

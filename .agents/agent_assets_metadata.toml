@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "bltYoLbFuYlmiN4kuJ5lL"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "trust rewards shield coin icon"
