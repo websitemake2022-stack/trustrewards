@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -19,8 +18,9 @@ import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollV
 export default function RegisterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { completeRegistration } = useAuth();
-  const { phone } = useLocalSearchParams<{ phone: string }>();
+  const { registerUser } = useAuth();
+  const { email, password } = useLocalSearchParams<{ email: string; password: string }>();
+
   const [name, setName] = useState("");
   const [upiId, setUpiId] = useState("");
   const [referralCode, setReferralCode] = useState("");
@@ -38,9 +38,23 @@ export default function RegisterScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setLoading(true);
     try {
-      await completeRegistration(name.trim(), upiId.trim(), referralCode.trim() || undefined);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/(tabs)");
+      const result = await registerUser(
+        email,
+        password,
+        name.trim(),
+        upiId.trim(),
+        referralCode.trim() || undefined
+      );
+      if (result === "ok") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.replace("/(tabs)");
+      } else {
+        Alert.alert(
+          "Account already exists",
+          "An account with this email already exists. Please sign in instead.",
+          [{ text: "OK", onPress: () => router.replace("/login") }]
+        );
+      }
     } catch {
       Alert.alert("Error", "Registration failed. Please try again.");
     }
@@ -55,6 +69,7 @@ export default function RegisterScreen() {
       setter: setName,
       placeholder: "Enter your full name",
       keyboard: "default" as const,
+      autoCapitalize: "words" as const,
     },
     {
       label: "UPI ID",
@@ -63,14 +78,16 @@ export default function RegisterScreen() {
       setter: setUpiId,
       placeholder: "e.g. yourname@upi",
       keyboard: "email-address" as const,
+      autoCapitalize: "none" as const,
     },
     {
       label: "Referral Code (Optional)",
       icon: "gift" as const,
       value: referralCode,
       setter: setReferralCode,
-      placeholder: "Enter referral code",
+      placeholder: "Enter referral code for 10 bonus points",
       keyboard: "default" as const,
+      autoCapitalize: "characters" as const,
     },
   ];
 
@@ -80,12 +97,30 @@ export default function RegisterScreen() {
       keyboardShouldPersistTaps="handled"
       bottomOffset={20}
     >
-      <View style={[styles.container, { paddingTop: insets.top + 24 }]}>
+      <View
+        style={[
+          styles.container,
+          {
+            paddingTop:
+              Platform.OS === "web" ? insets.top + 67 : insets.top + 24,
+          },
+        ]}
+      >
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+          <Feather name="arrow-left" size={22} color={colors.foreground} />
+        </TouchableOpacity>
+
         <View style={styles.header}>
           <View style={[styles.iconWrap, { backgroundColor: colors.secondary }]}>
             <Feather name="user-plus" size={28} color={colors.primary} />
           </View>
-          <Text style={[styles.title, { color: colors.foreground }]}>Create Account</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Complete Profile</Text>
+          <View style={[styles.emailBadge, { backgroundColor: colors.secondary }]}>
+            <Feather name="mail" size={13} color={colors.primary} />
+            <Text style={[styles.emailText, { color: colors.primary }]} numberOfLines={1}>
+              {email}
+            </Text>
+          </View>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
             Set up your profile to start earning reward points
           </Text>
@@ -95,22 +130,29 @@ export default function RegisterScreen() {
           <View style={[styles.bonusCard, { backgroundColor: colors.secondary }]}>
             <Feather name="gift" size={16} color={colors.primary} />
             <Text style={[styles.bonusText, { color: colors.primary }]}>
-              Have a referral code? Enter it below to get 10 bonus points!
+              Have a referral code? Get 10 bonus points on signup!
             </Text>
           </View>
         )}
 
         <View style={styles.form}>
-          {fields.map(({ label, icon, value, setter, placeholder, keyboard }) => (
+          {fields.map(({ label, icon, value, setter, placeholder, keyboard, autoCapitalize }) => (
             <View key={label} style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
               <View
                 style={[
                   styles.fieldWrap,
-                  { backgroundColor: colors.input, borderColor: value ? colors.primary : colors.border },
+                  {
+                    backgroundColor: colors.input,
+                    borderColor: value ? colors.primary : colors.border,
+                  },
                 ]}
               >
-                <Feather name={icon} size={18} color={value ? colors.primary : colors.mutedForeground} />
+                <Feather
+                  name={icon}
+                  size={18}
+                  color={value ? colors.primary : colors.mutedForeground}
+                />
                 <TextInput
                   style={[styles.fieldInput, { color: colors.foreground }]}
                   placeholder={placeholder}
@@ -119,7 +161,7 @@ export default function RegisterScreen() {
                   onChangeText={setter}
                   keyboardType={keyboard}
                   autoCorrect={false}
-                  autoCapitalize="none"
+                  autoCapitalize={autoCapitalize}
                 />
               </View>
             </View>
@@ -135,32 +177,56 @@ export default function RegisterScreen() {
           disabled={loading || !name || !upiId}
           activeOpacity={0.85}
         >
-          <Text style={[styles.registerText, { color: name && upiId ? "#fff" : colors.mutedForeground }]}>
+          <Text
+            style={[
+              styles.registerText,
+              { color: name && upiId ? "#fff" : colors.mutedForeground },
+            ]}
+          >
             {loading ? "Creating Account..." : "Create Account"}
           </Text>
         </TouchableOpacity>
 
-        <Text style={[styles.disclaimer, { color: colors.mutedForeground, paddingBottom: insets.bottom + 24 }]}>
-          Your UPI ID will be used for reward withdrawals. Make sure it is correct.
+        <Text
+          style={[
+            styles.disclaimer,
+            { color: colors.mutedForeground, paddingBottom: insets.bottom + 24 },
+          ]}
+        >
+          Your UPI ID is used for reward withdrawals. Make sure it is correct.
         </Text>
       </View>
     </KeyboardAwareScrollViewCompat>
   );
 }
 
+import { Platform } from "react-native";
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { paddingHorizontal: 24 },
-  header: { alignItems: "center", marginBottom: 28 },
+  backBtn: { width: 40, height: 40, justifyContent: "center", marginBottom: 8 },
+  header: { alignItems: "center", marginBottom: 20 },
   iconWrap: {
     width: 70,
     height: 70,
     borderRadius: 35,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   title: { fontSize: 26, fontFamily: "Inter_700Bold", marginBottom: 8 },
+  emailBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginBottom: 8,
+    maxWidth: "100%",
+  },
+  emailText: { fontSize: 13, fontFamily: "Inter_500Medium", flexShrink: 1 },
   subtitle: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
   bonusCard: {
     flexDirection: "row",
@@ -168,10 +234,10 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   bonusText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 20 },
-  form: { gap: 16, marginBottom: 28 },
+  form: { gap: 16, marginBottom: 24 },
   fieldGroup: { gap: 6 },
   fieldLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   fieldWrap: {

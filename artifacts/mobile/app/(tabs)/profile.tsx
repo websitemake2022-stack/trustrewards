@@ -93,7 +93,7 @@ export default function ProfileScreen() {
           <Text style={styles.avatarInitial}>{user.name[0]?.toUpperCase()}</Text>
         </View>
         <Text style={[styles.userName, { color: colors.foreground }]}>{user.name}</Text>
-        <Text style={[styles.userPhone, { color: colors.mutedForeground }]}>+91 {user.phone}</Text>
+        <Text style={[styles.userPhone, { color: colors.mutedForeground }]}>{user.email}</Text>
         <View style={[styles.memberBadge, { backgroundColor: colors.secondary }]}>
           <Feather name="shield" size={12} color={colors.primary} />
           <Text style={[styles.memberText, { color: colors.primary }]}>Verified Member</Text>
@@ -201,11 +201,11 @@ export default function ProfileScreen() {
         <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.detailRow}>
-          <Feather name="phone" size={16} color={colors.mutedForeground} />
+          <Feather name="mail" size={16} color={colors.mutedForeground} />
           <View style={styles.detailContent}>
             <View>
-              <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>Mobile Number</Text>
-              <Text style={[styles.detailValue, { color: colors.foreground }]}>+91 {user.phone}</Text>
+              <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>Gmail Address</Text>
+              <Text style={[styles.detailValue, { color: colors.foreground }]}>{user.email}</Text>
             </View>
           </View>
         </View>

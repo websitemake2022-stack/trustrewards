@@ -5,7 +5,7 @@ export type UserRole = "user" | "admin";
 
 export interface User {
   id: string;
-  phone: string;
+  email: string;
   name: string;
   upiId: string;
   points: number;
@@ -22,30 +22,45 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAdmin: boolean;
-  login: (phone: string) => Promise<"admin" | "new_user" | "existing_user">;
-  completeRegistration: (name: string, upiId: string, referralCode?: string) => Promise<void>;
+  loginAdmin: (email: string) => Promise<boolean>;
+  loginUser: (email: string, password: string) => Promise<"ok" | "wrong_password" | "not_found">;
+  registerUser: (email: string, password: string, name: string, upiId: string, referralCode?: string) => Promise<"ok" | "already_exists">;
   updateUser: (updates: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const ADMIN_PHONE = "9010693756";
+const ADMIN_EMAIL = "websitemake2022@gmail.com";
 const STORAGE_KEY = "trust_rewards_user";
 const ALL_USERS_KEY = "trust_rewards_all_users";
+const PASSWORDS_KEY = "trust_rewards_passwords";
 
-function generateReferralCode(phone: string): string {
-  return "TR" + phone.slice(-4) + Math.random().toString(36).substr(2, 4).toUpperCase();
+function generateReferralCode(email: string): string {
+  const part = email.split("@")[0].slice(-4).toUpperCase();
+  return "TR" + part + Math.random().toString(36).substr(2, 3).toUpperCase();
 }
 
 function generateId(): string {
   return Date.now().toString() + Math.random().toString(36).substr(2, 9);
 }
 
+async function getPasswords(): Promise<Record<string, string>> {
+  try {
+    const stored = await AsyncStorage.getItem(PASSWORDS_KEY);
+    return stored ? JSON.parse(stored) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function savePasswords(passwords: Record<string, string>) {
+  await AsyncStorage.setItem(PASSWORDS_KEY, JSON.stringify(passwords));
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [pendingPhone, setPendingPhone] = useState<string | null>(null);
 
   useEffect(() => {
     loadUser();
@@ -54,9 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function loadUser() {
     try {
       const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setUser(JSON.parse(stored));
-      }
+      if (stored) setUser(JSON.parse(stored));
     } catch {}
     setIsLoading(false);
   }
@@ -74,68 +87,80 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(ALL_USERS_KEY, JSON.stringify(users));
   }
 
-  async function login(phone: string): Promise<"admin" | "new_user" | "existing_user"> {
-    const cleaned = phone.replace(/\D/g, "");
-    if (cleaned === ADMIN_PHONE) {
-      const adminUser: User = {
-        id: "admin",
-        phone: cleaned,
-        name: "Admin",
-        upiId: "",
-        points: 0,
-        targetAmount: 0,
-        role: "admin",
-        adsToday: 0,
-        adsTotal: 0,
-        referralCode: "ADMIN",
-        createdAt: new Date().toISOString(),
-      };
-      setUser(adminUser);
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(adminUser));
-      return "admin";
-    }
-
-    setPendingPhone(cleaned);
-    const users = await getAllUsers();
-    const existing = users.find((u) => u.phone === cleaned);
-    if (existing) {
-      return "existing_user";
-    }
-    return "new_user";
+  async function loginAdmin(email: string): Promise<boolean> {
+    const normalised = email.trim().toLowerCase();
+    if (normalised !== ADMIN_EMAIL) return false;
+    const adminUser: User = {
+      id: "admin",
+      email: ADMIN_EMAIL,
+      name: "Admin",
+      upiId: "",
+      points: 0,
+      targetAmount: 0,
+      role: "admin",
+      adsToday: 0,
+      adsTotal: 0,
+      referralCode: "ADMIN",
+      createdAt: new Date().toISOString(),
+    };
+    setUser(adminUser);
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(adminUser));
+    return true;
   }
 
-  async function completeRegistration(name: string, upiId: string, referredBy?: string) {
-    const phone = pendingPhone!;
+  async function loginUser(email: string, password: string): Promise<"ok" | "wrong_password" | "not_found"> {
+    const normalised = email.trim().toLowerCase();
     const users = await getAllUsers();
-    const existing = users.find((u) => u.phone === phone);
+    const existing = users.find((u) => u.email === normalised);
+    if (!existing) return "not_found";
 
-    if (existing) {
-      setUser(existing);
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-      setPendingPhone(null);
-      return;
+    const passwords = await getPasswords();
+    if (passwords[normalised] !== password) return "wrong_password";
+
+    setUser(existing);
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+    return "ok";
+  }
+
+  async function registerUser(
+    email: string,
+    password: string,
+    name: string,
+    upiId: string,
+    referralCode?: string
+  ): Promise<"ok" | "already_exists"> {
+    const normalised = email.trim().toLowerCase();
+    const users = await getAllUsers();
+    if (users.find((u) => u.email === normalised)) return "already_exists";
+
+    let bonusPoints = 0;
+    if (referralCode) {
+      const referrer = users.find((u) => u.referralCode === referralCode.trim().toUpperCase());
+      if (referrer) bonusPoints = 10;
     }
 
     const newUser: User = {
       id: generateId(),
-      phone,
-      name,
-      upiId,
-      points: referredBy ? 10 : 0,
+      email: normalised,
+      name: name.trim(),
+      upiId: upiId.trim(),
+      points: bonusPoints,
       targetAmount: 5000,
       role: "user",
       adsToday: 0,
       adsTotal: 0,
-      referralCode: generateReferralCode(phone),
-      referredBy,
+      referralCode: generateReferralCode(normalised),
+      referredBy: referralCode?.trim().toUpperCase(),
       createdAt: new Date().toISOString(),
     };
 
-    const updatedUsers = [...users, newUser];
-    await saveAllUsers(updatedUsers);
+    const passwords = await getPasswords();
+    passwords[normalised] = password;
+    await savePasswords(passwords);
+    await saveAllUsers([...users, newUser]);
     setUser(newUser);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newUser));
-    setPendingPhone(null);
+    return "ok";
   }
 
   async function updateUser(updates: Partial<User>) {
@@ -143,7 +168,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const updated = { ...user, ...updates };
     setUser(updated);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-
     const users = await getAllUsers();
     const idx = users.findIndex((u) => u.id === updated.id);
     if (idx >= 0) {
@@ -163,8 +187,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         isAdmin: user?.role === "admin",
-        login,
-        completeRegistration,
+        loginAdmin,
+        loginUser,
+        registerUser,
         updateUser,
         logout,
       }}

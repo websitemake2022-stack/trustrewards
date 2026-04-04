@@ -26,7 +26,6 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="login" options={{ animation: "fade" }} />
-      <Stack.Screen name="otp" />
       <Stack.Screen name="register" />
       <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
       <Stack.Screen name="(admin)" options={{ animation: "fade" }} />

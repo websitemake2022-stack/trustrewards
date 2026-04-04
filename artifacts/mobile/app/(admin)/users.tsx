@@ -19,17 +19,17 @@ const ALL_USERS_KEY = "trust_rewards_all_users";
 
 const SAMPLE_USERS: User[] = [
   {
-    id: "s1", phone: "9876543210", name: "Ravi Kumar", upiId: "ravi@upi",
+    id: "s1", email: "ravi.kumar@gmail.com", name: "Ravi Kumar", upiId: "ravi@upi",
     points: 450, targetAmount: 6666, role: "user", adsToday: 12, adsTotal: 450,
     referralCode: "TRKU4210", createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
   },
   {
-    id: "s2", phone: "9123456789", name: "Priya Sharma", upiId: "priya@upi",
+    id: "s2", email: "priya.sharma@gmail.com", name: "Priya Sharma", upiId: "priya@upi",
     points: 1200, targetAmount: 3333, role: "user", adsToday: 45, adsTotal: 1200,
     referralCode: "TRSH6789", createdAt: new Date(Date.now() - 14 * 86400000).toISOString(),
   },
   {
-    id: "s3", phone: "8765432109", name: "Amit Verma", upiId: "amit@upi",
+    id: "s3", email: "amit.verma@gmail.com", name: "Amit Verma", upiId: "amit@upi",
     points: 2500, targetAmount: 6666, role: "user", adsToday: 60, adsTotal: 2500,
     referralCode: "TRVE2109", createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
   },
@@ -58,7 +58,7 @@ export default function AdminUsers() {
   const filtered = users.filter(
     (u) =>
       u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.phone.includes(search) ||
+      u.email.toLowerCase().includes(search.toLowerCase()) ||
       u.upiId.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -89,7 +89,7 @@ export default function AdminUsers() {
         <Feather name="search" size={16} color={colors.mutedForeground} />
         <TextInput
           style={[styles.searchInput, { color: colors.foreground }]}
-          placeholder="Search by name, phone, or UPI..."
+          placeholder="Search by name, email, or UPI..."
           placeholderTextColor={colors.mutedForeground}
           value={search}
           onChangeText={setSearch}
@@ -116,7 +116,7 @@ export default function AdminUsers() {
                 </View>
                 <View style={styles.userInfo}>
                   <Text style={[styles.userName, { color: colors.foreground }]}>{u.name}</Text>
-                  <Text style={[styles.userPhone, { color: colors.mutedForeground }]}>+91 {u.phone}</Text>
+                  <Text style={[styles.userPhone, { color: colors.mutedForeground }]}>{u.email}</Text>
                   <Text style={[styles.userUpi, { color: colors.mutedForeground }]}>{u.upiId}</Text>
                 </View>
                 <View>
