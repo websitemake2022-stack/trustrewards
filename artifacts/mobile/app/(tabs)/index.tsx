@@ -1,10 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React from "react";
 import {
-  Alert,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -28,7 +25,7 @@ const MIN_WITHDRAWAL_POINTS = Math.ceil(5 * POINTS_PER_USD);
 export default function DashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const { totalPaidToday, totalPaidThisMonth } = useWithdrawals();
   const {
     admobTodayCount,
@@ -36,15 +33,16 @@ export default function DashboardScreen() {
     totalTodayCount,
     admobLimit,
     unityLimit,
-    cooldownRemaining,
-    isOnCooldown,
+    admobCooldown,
+    unityCooldown,
+    isAdmobOnCooldown,
+    isUnityOnCooldown,
     canWatchAdmob,
     canWatchUnity,
     watchAd,
   } = useAds();
 
-  const [showModal, setShowModal] = useState(false);
-  const [watchingNetwork, setWatchingNetwork] = useState<"admob" | "unity" | null>(null);
+  if (isLoading) return null;
 
   if (!user) {
     router.replace("/login");
@@ -53,16 +51,13 @@ export default function DashboardScreen() {
 
   const earningsUsd = user.points / POINTS_PER_USD;
   const targetUsd = user.targetAmount / POINTS_PER_USD;
-  const withdrawalProgress = Math.min(1, earningsUsd / 5);
+  const withdrawalProgress = Math.min(1, user.points / MIN_WITHDRAWAL_POINTS);
   const targetProgress = Math.min(1, earningsUsd / targetUsd);
   const pointsToWithdraw = Math.max(0, MIN_WITHDRAWAL_POINTS - user.points);
   const totalDailyLimit = admobLimit + unityLimit;
 
   async function handleWatch(network: "admob" | "unity") {
-    const success = await watchAd(network);
-    if (!success) {
-      Alert.alert("Cannot watch ad", "Daily limit reached or cooldown active.");
-    }
+    await watchAd(network);
   }
 
   const statCards = [
@@ -70,13 +65,13 @@ export default function DashboardScreen() {
       icon: "star" as const,
       value: user.points.toLocaleString(),
       label: "Points",
-      color: colors.gold,
+      color: colors.gold || "#F59E0B",
     },
     {
       icon: "dollar-sign" as const,
       value: `$${earningsUsd.toFixed(2)}`,
       label: "Earnings",
-      color: colors.success || "#10B981",
+      color: "#10B981",
     },
     {
       icon: "play" as const,
@@ -88,7 +83,7 @@ export default function DashboardScreen() {
       icon: "target" as const,
       value: `${Math.round(targetProgress * 100)}%`,
       label: "Goal",
-      color: colors.accent,
+      color: "#8B5CF6",
     },
   ];
 
@@ -110,14 +105,16 @@ export default function DashboardScreen() {
           <Text style={[styles.name, { color: colors.foreground }]}>{user.name}</Text>
         </View>
         <TouchableOpacity
-          style={[styles.notifBtn, { backgroundColor: colors.secondary }]}
+          style={[styles.profileBtn, { backgroundColor: colors.secondary }]}
           onPress={() => router.push("/(tabs)/profile")}
         >
-          <Feather name="user" size={20} color={colors.primary} />
+          <Text style={[styles.profileInitial, { color: colors.primary }]}>
+            {user.name[0]?.toUpperCase()}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <View style={[styles.statsGrid]}>
+      <View style={styles.statsGrid}>
         {statCards.map((s) => (
           <TrustBadge key={s.label} icon={s.icon} value={s.value} label={s.label} color={s.color} />
         ))}
@@ -139,64 +136,77 @@ export default function DashboardScreen() {
             / $5.00 min
           </Text>
         </Text>
-        <ProgressBar progress={withdrawalProgress} color={colors.success || "#10B981"} height={10} />
-        {pointsToWithdraw > 0 && (
+        <ProgressBar progress={withdrawalProgress} color="#10B981" height={10} />
+        {pointsToWithdraw > 0 ? (
           <Text style={[styles.progressHint, { color: colors.mutedForeground }]}>
-            {pointsToWithdraw} more points needed to withdraw
+            {pointsToWithdraw} more points needed ({(pointsToWithdraw / POINTS_PER_USD).toFixed(2)} USD)
+          </Text>
+        ) : (
+          <Text style={[styles.progressHint, { color: "#10B981" }]}>
+            You are eligible to withdraw! Tap Withdraw above.
           </Text>
         )}
       </View>
 
       <View style={[styles.adSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.adHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Daily Reward Tasks</Text>
+          <View>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Daily Reward Tasks</Text>
+            <Text style={[styles.adSubtitle, { color: colors.mutedForeground }]}>
+              Each task earns 1 point • Independent 30s cooldowns
+            </Text>
+          </View>
           <View style={[styles.adBadge, { backgroundColor: colors.secondary }]}>
             <Text style={[styles.adBadgeText, { color: colors.primary }]}>
               {totalTodayCount}/{totalDailyLimit}
             </Text>
           </View>
         </View>
-        <Text style={[styles.adSubtitle, { color: colors.mutedForeground }]}>
-          Each task earns 1 reward point • 30s cooldown between tasks
-        </Text>
         <ProgressBar progress={totalTodayCount / totalDailyLimit} height={6} />
-        <View style={styles.adButtons}>
-          <AdWatchButton
-            network="admob"
-            count={admobTodayCount}
-            limit={admobLimit}
-            canWatch={canWatchAdmob}
-            cooldownRemaining={cooldownRemaining}
-            isOnCooldown={isOnCooldown}
-            onWatch={() => handleWatch("admob")}
-          />
-          <AdWatchButton
-            network="unity"
-            count={unityTodayCount}
-            limit={unityLimit}
-            canWatch={canWatchUnity}
-            cooldownRemaining={cooldownRemaining}
-            isOnCooldown={isOnCooldown}
-            onWatch={() => handleWatch("unity")}
-          />
+        <AdWatchButton
+          network="admob"
+          count={admobTodayCount}
+          limit={admobLimit}
+          canWatch={canWatchAdmob}
+          cooldownRemaining={admobCooldown}
+          isOnCooldown={isAdmobOnCooldown}
+          onWatch={() => handleWatch("admob")}
+        />
+        <AdWatchButton
+          network="unity"
+          count={unityTodayCount}
+          limit={unityLimit}
+          canWatch={canWatchUnity}
+          cooldownRemaining={unityCooldown}
+          isOnCooldown={isUnityOnCooldown}
+          onWatch={() => handleWatch("unity")}
+        />
+        <View style={[styles.pointsTip, { backgroundColor: colors.secondary }]}>
+          <Feather name="info" size={13} color={colors.primary} />
+          <Text style={[styles.pointsTipText, { color: colors.primary }]}>
+            AdMob and Unity Ads have separate cooldowns — you can switch between them!
+          </Text>
         </View>
       </View>
 
-      <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={styles.statItem}>
-          <Feather name="trending-up" size={18} color={colors.success || "#10B981"} />
-          <Text style={[styles.statNum, { color: colors.foreground }]}>
-            {Math.floor(totalPaidToday * 20 + 185)}
-          </Text>
-          <Text style={[styles.statLbl, { color: colors.mutedForeground }]}>Payouts today</Text>
-        </View>
-        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-        <View style={styles.statItem}>
-          <Feather name="award" size={18} color={colors.gold} />
-          <Text style={[styles.statNum, { color: colors.foreground }]}>
-            ${(totalPaidThisMonth + 9200).toFixed(0)}
-          </Text>
-          <Text style={[styles.statLbl, { color: colors.mutedForeground }]}>Paid this month</Text>
+      <View style={[styles.earnedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Your Progress Today</Text>
+        <View style={styles.earnedRow}>
+          <View style={[styles.earnedItem, { backgroundColor: "#10B98118" }]}>
+            <Feather name="star" size={18} color="#10B981" />
+            <Text style={[styles.earnedNum, { color: "#10B981" }]}>{user.adsToday}</Text>
+            <Text style={[styles.earnedLbl, { color: colors.mutedForeground }]}>Ads Today</Text>
+          </View>
+          <View style={[styles.earnedItem, { backgroundColor: colors.primary + "18" }]}>
+            <Feather name="award" size={18} color={colors.primary} />
+            <Text style={[styles.earnedNum, { color: colors.primary }]}>{user.adsTotal}</Text>
+            <Text style={[styles.earnedLbl, { color: colors.mutedForeground }]}>Total Ads</Text>
+          </View>
+          <View style={[styles.earnedItem, { backgroundColor: "#F59E0B18" }]}>
+            <Feather name="dollar-sign" size={18} color="#F59E0B" />
+            <Text style={[styles.earnedNum, { color: "#F59E0B" }]}>{user.points}</Text>
+            <Text style={[styles.earnedLbl, { color: colors.mutedForeground }]}>Points</Text>
+          </View>
         </View>
       </View>
 
@@ -208,43 +218,41 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 12 },
-  topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
   greeting: { fontSize: 13, fontFamily: "Inter_400Regular" },
   name: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  notifBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  profileBtn: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  profileInitial: { fontSize: 18, fontFamily: "Inter_700Bold" },
   statsGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
-  progressCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
+  progressCard: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 10 },
   progressHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   progressTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   withdrawBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   withdrawBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   progressAmount: { fontSize: 22, fontFamily: "Inter_700Bold" },
   progressHint: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  adSection: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
-  adHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  adSection: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 10 },
+  adHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   sectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   adBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   adBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  adSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
-  adButtons: { gap: 0 },
-  statsRow: {
+  adSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  pointsTip: {
     flexDirection: "row",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
   },
-  statItem: { flex: 1, alignItems: "center", gap: 4 },
-  statNum: { fontSize: 20, fontFamily: "Inter_700Bold" },
-  statLbl: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
-  statDivider: { width: 1, alignSelf: "stretch" },
+  pointsTipText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  earnedCard: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 12 },
+  earnedRow: { flexDirection: "row", gap: 10 },
+  earnedItem: { flex: 1, borderRadius: 12, padding: 12, alignItems: "center", gap: 4 },
+  earnedNum: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  earnedLbl: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
 });

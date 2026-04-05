@@ -16,8 +16,10 @@ interface AdContextValue {
   totalTodayCount: number;
   admobLimit: number;
   unityLimit: number;
-  cooldownRemaining: number;
-  isOnCooldown: boolean;
+  admobCooldown: number;
+  unityCooldown: number;
+  isAdmobOnCooldown: boolean;
+  isUnityOnCooldown: boolean;
   canWatchAdmob: boolean;
   canWatchUnity: boolean;
   watchAd: (network: "admob" | "unity") => Promise<boolean>;
@@ -41,33 +43,50 @@ function generateId() {
 export function AdProvider({ children }: { children: React.ReactNode }) {
   const { user, updateUser } = useAuth();
   const [adLogs, setAdLogs] = useState<AdLog[]>([]);
-  const [lastAdTime, setLastAdTime] = useState<number>(0);
-  const [cooldownRemaining, setCooldownRemaining] = useState(0);
-  const [isOnCooldown, setIsOnCooldown] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [lastAdmobTime, setLastAdmobTime] = useState(0);
+  const [lastUnityTime, setLastUnityTime] = useState(0);
+  const [admobCooldown, setAdmobCooldown] = useState(0);
+  const [unityCooldown, setUnityCooldown] = useState(0);
+
+  const admobIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const unityIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (user && user.role !== "admin") {
-      loadAdLogs();
-    }
+    if (user && user.role !== "admin") loadAdLogs();
   }, [user?.id]);
 
   useEffect(() => {
-    if (isOnCooldown) {
-      intervalRef.current = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - lastAdTime) / 1000);
-        const remaining = Math.max(0, COOLDOWN_SECONDS - elapsed);
-        setCooldownRemaining(remaining);
-        if (remaining === 0) {
-          setIsOnCooldown(false);
-          if (intervalRef.current) clearInterval(intervalRef.current);
-        }
+    if (admobCooldown > 0) {
+      if (admobIntervalRef.current) clearInterval(admobIntervalRef.current);
+      admobIntervalRef.current = setInterval(() => {
+        setAdmobCooldown((c) => {
+          if (c <= 1) {
+            clearInterval(admobIntervalRef.current!);
+            return 0;
+          }
+          return c - 1;
+        });
       }, 1000);
     }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isOnCooldown, lastAdTime]);
+    return () => { if (admobIntervalRef.current) clearInterval(admobIntervalRef.current); };
+  }, [lastAdmobTime]);
+
+  useEffect(() => {
+    if (unityCooldown > 0) {
+      if (unityIntervalRef.current) clearInterval(unityIntervalRef.current);
+      unityIntervalRef.current = setInterval(() => {
+        setUnityCooldown((c) => {
+          if (c <= 1) {
+            clearInterval(unityIntervalRef.current!);
+            return 0;
+          }
+          return c - 1;
+        });
+      }, 1000);
+    }
+    return () => { if (unityIntervalRef.current) clearInterval(unityIntervalRef.current); };
+  }, [lastUnityTime]);
 
   async function loadAdLogs() {
     try {
@@ -86,19 +105,22 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
   const admobTodayCount = getTodayLogs("admob").length;
   const unityTodayCount = getTodayLogs("unity").length;
   const totalTodayCount = admobTodayCount + unityTodayCount;
-  const canWatchAdmob = admobTodayCount < ADMOB_LIMIT && !isOnCooldown;
-  const canWatchUnity = unityTodayCount < UNITY_LIMIT && !isOnCooldown;
+  const isAdmobOnCooldown = admobCooldown > 0;
+  const isUnityOnCooldown = unityCooldown > 0;
+  const canWatchAdmob = admobTodayCount < ADMOB_LIMIT && !isAdmobOnCooldown;
+  const canWatchUnity = unityTodayCount < UNITY_LIMIT && !isUnityOnCooldown;
 
   async function watchAd(network: "admob" | "unity"): Promise<boolean> {
     if (!user) return false;
-    if (network === "admob" && admobTodayCount >= ADMOB_LIMIT) return false;
-    if (network === "unity" && unityTodayCount >= UNITY_LIMIT) return false;
-    if (isOnCooldown) return false;
-
-    const now = Date.now();
-    setLastAdTime(now);
-    setIsOnCooldown(true);
-    setCooldownRemaining(COOLDOWN_SECONDS);
+    if (network === "admob") {
+      if (admobTodayCount >= ADMOB_LIMIT || isAdmobOnCooldown) return false;
+      setLastAdmobTime(Date.now());
+      setAdmobCooldown(COOLDOWN_SECONDS);
+    } else {
+      if (unityTodayCount >= UNITY_LIMIT || isUnityOnCooldown) return false;
+      setLastUnityTime(Date.now());
+      setUnityCooldown(COOLDOWN_SECONDS);
+    }
 
     const newLog: AdLog = {
       id: generateId(),
@@ -112,9 +134,9 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(AD_LOGS_KEY + "_" + user.id, JSON.stringify(updatedLogs));
 
     await updateUser({
-      points: user.points + 1,
-      adsToday: user.adsToday + 1,
-      adsTotal: user.adsTotal + 1,
+      points: (user.points ?? 0) + 1,
+      adsToday: (user.adsToday ?? 0) + 1,
+      adsTotal: (user.adsTotal ?? 0) + 1,
     });
 
     return true;
@@ -129,8 +151,10 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
         totalTodayCount,
         admobLimit: ADMOB_LIMIT,
         unityLimit: UNITY_LIMIT,
-        cooldownRemaining,
-        isOnCooldown,
+        admobCooldown,
+        unityCooldown,
+        isAdmobOnCooldown,
+        isUnityOnCooldown,
         canWatchAdmob,
         canWatchUnity,
         watchAd,

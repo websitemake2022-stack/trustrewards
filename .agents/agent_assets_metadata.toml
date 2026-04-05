@@ -1,8 +1,13 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "bltYoLbFuYlmiN4kuJ5lL"
 uri = "file://artifacts/mobile/assets/images/icon.png"
 type = "image"
-title = "trust rewards shield coin icon"
+title = "trustrewards app icon"
+
+[[outputs]]
+id = "hqA9Lj6mLjAGF6Use4_eS"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "TrustRewards App Icon / Logo"
