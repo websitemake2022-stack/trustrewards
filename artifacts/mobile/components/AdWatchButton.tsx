@@ -40,9 +40,10 @@ export function AdWatchButton({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isAdmob = network === "admob";
-  const networkColor = isAdmob ? "#4285F4" : "#222C4B";
-  const networkLabel = isAdmob ? "Google AdMob" : "Unity Ads";
-  const networkIcon: keyof typeof Feather.glyphMap = isAdmob ? "play-circle" : "zap";
+  const networkColor = isAdmob ? "#1565C0" : "#7C3AED";
+  const networkLabel = isAdmob ? "Watch & Earn" : "Bonus Reward";
+  const networkSubLabel = isAdmob ? "Daily video task • +1 point" : "Bonus video task • +1 point";
+  const networkIcon: keyof typeof Feather.glyphMap = isAdmob ? "play-circle" : "star";
   const remaining = limit - count;
   const full = count >= limit;
   const disabled = !canWatch || full;
@@ -120,12 +121,12 @@ export function AdWatchButton({
             )}
             <View>
               <Text style={[styles.networkName, { color: textColor }]}>{networkLabel}</Text>
-              <Text style={[styles.networkSub, { color: textColor, opacity: 0.75 }]}>
+              <Text style={[styles.networkSub, { color: textColor, opacity: 0.8 }]}>
                 {isOnCooldown
                   ? `Cooldown: ${cooldownRemaining}s`
                   : full
                   ? "Daily limit reached"
-                  : "Watch & Earn 1 Point"}
+                  : networkSubLabel}
               </Text>
             </View>
           </View>
@@ -138,7 +139,7 @@ export function AdWatchButton({
       <Modal visible={showAdModal} animationType="slide" transparent={false} onRequestClose={closeModal}>
         <View style={[styles.adModal, { backgroundColor: "#0A0A0A" }]}>
           <View style={styles.adTopBar}>
-            <Text style={styles.adTopLabel}>Advertisement</Text>
+            <Text style={styles.adTopLabel}>Reward Video</Text>
             {!adDone && (
               <View style={styles.adCountdownBadge}>
                 <Text style={styles.adCountdownText}>{adTimer}s</Text>
@@ -152,16 +153,16 @@ export function AdWatchButton({
           </View>
 
           <View style={styles.adContent}>
-            <View style={[styles.adNetworkBadge, { backgroundColor: isAdmob ? "#4285F4" : "#222C4B" }]}>
+            <View style={[styles.adNetworkBadge, { backgroundColor: networkColor }]}>
               <Feather name={networkIcon} size={28} color="#fff" />
               <Text style={styles.adNetworkText}>{networkLabel}</Text>
             </View>
 
             <View style={styles.adScreen}>
               <Feather name="film" size={60} color="rgba(255,255,255,0.15)" />
-              <Text style={styles.adScreenTitle}>Sponsored Ad</Text>
+              <Text style={styles.adScreenTitle}>Reward Video</Text>
               <Text style={styles.adScreenSub}>
-                {adDone ? "Thanks for watching! Collect your reward." : `Ad playing... ${adTimer}s remaining`}
+                {adDone ? "Video complete! Collect your reward below." : `Video playing... ${adTimer}s remaining`}
               </Text>
             </View>
           </View>
@@ -171,7 +172,7 @@ export function AdWatchButton({
               style={[
                 styles.adProgressBar,
                 {
-                  backgroundColor: isAdmob ? "#4285F4" : "#6C63FF",
+                  backgroundColor: networkColor,
                   width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
                 },
               ]}
