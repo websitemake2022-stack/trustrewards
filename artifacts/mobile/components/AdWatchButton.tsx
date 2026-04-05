@@ -42,7 +42,6 @@ export function AdWatchButton({
   const isAdmob = network === "admob";
   const networkColor = isAdmob ? "#1565C0" : "#7C3AED";
   const networkLabel = isAdmob ? "Watch Reward 1" : "Watch Reward 2";
-  const networkSubLabel = isAdmob ? "Daily video task • +1 point" : "Bonus video task • +1 point";
   const networkIcon: keyof typeof Feather.glyphMap = isAdmob ? "play-circle" : "star";
   const remaining = limit - count;
   const full = count >= limit;
@@ -121,13 +120,11 @@ export function AdWatchButton({
             )}
             <View>
               <Text style={[styles.networkName, { color: textColor }]}>{networkLabel}</Text>
-              <Text style={[styles.networkSub, { color: textColor, opacity: 0.8 }]}>
-                {isOnCooldown
-                  ? `Cooldown: ${cooldownRemaining}s`
-                  : full
-                  ? "Daily limit reached"
-                  : networkSubLabel}
-              </Text>
+              {(isOnCooldown || full) && (
+                <Text style={[styles.networkSub, { color: textColor, opacity: 0.75 }]}>
+                  {isOnCooldown ? `Cooldown: ${cooldownRemaining}s` : "Daily limit reached"}
+                </Text>
+              )}
             </View>
           </View>
           <View style={[styles.badge, { backgroundColor: "rgba(255,255,255,0.22)" }]}>

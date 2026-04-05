@@ -150,12 +150,7 @@ export default function DashboardScreen() {
 
       <View style={[styles.adSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.adHeader}>
-          <View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Daily Reward Tasks</Text>
-            <Text style={[styles.adSubtitle, { color: colors.mutedForeground }]}>
-              Each task earns 1 point • Independent 30s cooldowns
-            </Text>
-          </View>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Daily Reward Tasks</Text>
           <View style={[styles.adBadge, { backgroundColor: colors.secondary }]}>
             <Text style={[styles.adBadgeText, { color: colors.primary }]}>
               {totalTodayCount}/{totalDailyLimit}
@@ -181,12 +176,6 @@ export default function DashboardScreen() {
           isOnCooldown={isUnityOnCooldown}
           onWatch={() => handleWatch("unity")}
         />
-        <View style={[styles.pointsTip, { backgroundColor: colors.secondary }]}>
-          <Feather name="info" size={13} color={colors.primary} />
-          <Text style={[styles.pointsTipText, { color: colors.primary }]}>
-            AdMob and Unity Ads have separate cooldowns — you can switch between them!
-          </Text>
-        </View>
       </View>
 
       <View style={[styles.earnedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -237,19 +226,10 @@ const styles = StyleSheet.create({
   progressAmount: { fontSize: 22, fontFamily: "Inter_700Bold" },
   progressHint: { fontSize: 12, fontFamily: "Inter_400Regular" },
   adSection: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 10 },
-  adHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  adHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   adBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   adBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  adSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  pointsTip: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-  },
-  pointsTipText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
   earnedCard: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 12 },
   earnedRow: { flexDirection: "row", gap: 10 },
   earnedItem: { flex: 1, borderRadius: 12, padding: 12, alignItems: "center", gap: 4 },
